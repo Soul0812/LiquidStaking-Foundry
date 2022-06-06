@@ -7,7 +7,7 @@ import "openzeppelin-contracts/contracts/token/ERC20/IERC20.sol";
 import "forge-std/Test.sol";
 
 contract ContractTest is Test {
-    AuroraLiquidStaking staking;
+    AuroraLiquidStaking liquidStaking;
     address admin = address(1);
     address harvester = address(2);
     address farmer = address(3);
@@ -23,20 +23,20 @@ contract ContractTest is Test {
     
 
     function setUp() public {
-        staking = new AuroraLiquidStaking(admin, tokens);
+        liquidStaking = new AuroraLiquidStaking(admin, tokens);
         deal(address(aurora), bob, 100000 ether);
         deal(address(aurora), sam, 10 ether);
         deal(address(aurora), kate, 10 ether);
         vm.startPrank(admin);
-        staking.setHarvester(harvester);
-        staking.setFarmer(farmer);
+        liquidStaking.setHarvester(harvester);
+        liquidStaking.setFarmer(farmer);
         vm.stopPrank();
     }
 
     function depositFor(address user, uint256 amount) public {
         vm.startPrank(user);
-        aurora.approve(address(staking), amount);
-        staking.deposit(amount);
+        aurora.approve(address(liquidStaking), amount);
+        liquidStaking.deposit(amount);
         vm.stopPrank();
     }
 
@@ -46,7 +46,7 @@ contract ContractTest is Test {
 
     function testDepositAurora() public {
         depositFor(bob, 10 ether);
-        uint256 bal = staking.balanceOf(bob);
+        uint256 bal = liquidStaking.balanceOf(bob);
         assertEq(bal, 10 ether);
     }
 
@@ -54,10 +54,10 @@ contract ContractTest is Test {
         depositFor(bob, 10 ether);
         vm.warp(block.timestamp + 24 weeks + 1);
         vm.startPrank(admin);
-        staking.Unstake();
+        liquidStaking.Unstake();
         vm.warp(block.timestamp + 3 days);
-        staking.Withdraw();
-        uint256 bal = aurora.balanceOf(address(staking));
+        liquidStaking.Withdraw();
+        uint256 bal = aurora.balanceOf(address(liquidStaking));
         assert(bal > 10 ether);
     }
 
@@ -65,10 +65,10 @@ contract ContractTest is Test {
         depositFor(bob, 100000 ether);
         vm.warp(block.timestamp + 10 weeks);
         vm.startPrank(harvester);
-        staking.moveRewardsToPending();
+        liquidStaking.moveRewardsToPending();
         vm.warp(block.timestamp + 3 days);
-        staking.harvest();
-        staking.sendTokensToFarmer();
+        liquidStaking.harvest();
+        liquidStaking.sendTokensToFarmer();
     }
 
     function testStAuroraAmounts() public {
@@ -77,9 +77,9 @@ contract ContractTest is Test {
         depositFor(sam, 10 ether);
         vm.warp(block.timestamp + 1 weeks);
         depositFor(kate, 10 ether);
-        uint256 bobBal = staking.balanceOf(bob);
-        uint256 samBal = staking.balanceOf(sam);
-        uint256 kateBal = staking.balanceOf(kate);
+        uint256 bobBal = liquidStaking.balanceOf(bob);
+        uint256 samBal = liquidStaking.balanceOf(sam);
+        uint256 kateBal = liquidStaking.balanceOf(kate);
         assert(bobBal > samBal && samBal > kateBal);
     }
 
@@ -90,13 +90,13 @@ contract ContractTest is Test {
     function testCannotMoveRewardsToPending() public {
         depositFor(bob, 10 ether);
         vm.expectRevert("ONLY HARVESTER CAN HARVEST");
-        staking.moveRewardsToPending();
+        liquidStaking.moveRewardsToPending();
     }
 
     function testCannotUnstakeEarly() public {
         depositFor(bob, 10 ether);
         vm.startPrank(admin);
         vm.expectRevert("DISTRIBUTION DATE NOT REACHED");
-        staking.Unstake();
+        liquidStaking.Unstake();
     }
 }
