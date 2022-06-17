@@ -68,7 +68,7 @@ contract ContractTest is Test {
         liquidStaking.moveRewardsToPending();
         vm.warp(block.timestamp + 3 days);
         liquidStaking.harvest();
-        liquidStaking.sendTokensToFarmer();
+        liquidStaking.sendRewardTokensToFarmer();
     }
 
     function testStAuroraAmounts() public {
